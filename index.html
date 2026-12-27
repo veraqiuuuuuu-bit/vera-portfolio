@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08090b">
+  <meta name="description" content="vera 邱嘉薇的个人视频作品集。浏览广告短片及其中英文简介。">
+  <title>vera · 邱嘉薇 | 视频作品集</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2308090b'/%3E%3Cpath d='M12 8l13 8-13 8z' fill='%23f4f3ee'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="portfolio.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <clipPath id="reel-opening" clipPathUnits="objectBoundingBox">
+        <path d="M0 0 Q.5 .096 1 0 V1 Q.5 .904 0 1 Z"/>
+      </clipPath>
+      <clipPath id="poster-curve" clipPathUnits="objectBoundingBox">
+        <path d="M0 0 H1 C.94 .27 .94 .73 1 1 H0 C.06 .73 .06 .27 0 0 Z"/>
+      </clipPath>
+    </defs>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="M6 3.5a.7.7 0 0 1 1.08-.59l13 8.5a.7.7 0 0 1 0 1.18l-13 8.5A.7.7 0 0 1 6 20.5Z"/></symbol>
+  </svg>
+
+  <main class="gallery" aria-labelledby="gallery-heading">
+    <header class="gallery-intro">
+      <h1 id="gallery-heading">
+        <span id="wordmark" lang="en">vera</span> <span id="local-wordmark">邱嘉薇</span>
+      </h1>
+      <p id="gallery-subtitle" lang="en">User Growth Visual Designer</p>
+    </header>
+
+    <section class="reel" aria-label="视频作品" aria-roledescription="轮播" aria-describedby="reel-help">
+      <p class="visually-hidden" id="reel-help">滑动、滚动或使用左右方向键切换作品。选中封面即可播放。</p>
+      <div class="reel-stage" id="reel-stage"></div>
+      <svg class="reel-titles" id="reel-titles" viewBox="0 0 600 600" aria-hidden="true">
+        <defs><path id="title-arc" d="M 27 300 A 273 273 0 0 1 573 300"/></defs>
+      </svg>
+      <p class="visually-hidden" id="reel-status" aria-live="polite" aria-atomic="true"></p>
+    </section>
+
+    <button class="about-link" type="button" id="open-about" aria-haspopup="dialog">关于我</button>
+
+    <noscript>
+      <section class="no-script">
+        <h2>视频作品</h2>
+        <ul lang="en">
+          <li><a href="assets/videos/film-01.mp4">Parisian Quiet Luxury</a></li>
+          <li><a href="assets/videos/film-02.mp4">Vintage Photo Booth Lookbook</a></li>
+          <li><a href="assets/videos/film-03.mp4">Merry Christmas</a></li>
+          <li><a href="assets/videos/film-04.mp4">The Art of Moving Through the City</a></li>
+          <li><a href="assets/videos/film-05.mp4">THE HAUL</a></li>
+          <li><a href="assets/videos/film-06.mp4">Dopamine Beat-Synced Transformation</a></li>
+          <li><a href="assets/videos/film-07.mp4">Summer Promo</a></li>
+        </ul>
+      </section>
+    </noscript>
+  </main>
+
+  <dialog class="player" id="player" aria-labelledby="player-title" aria-describedby="player-meta player-help">
+    <button class="round-button player-close" id="close-player" type="button" aria-label="关闭播放器" autofocus>
+      <svg class="line-icon" aria-hidden="true"><use href="#icon-close"/></svg>
+    </button>
+    <div class="player-shell">
+      <header class="player-heading">
+        <h2 id="player-title" lang="en" aria-live="polite"></h2>
+        <p class="visually-hidden" id="player-meta" lang="en"></p>
+      </header>
+      <p class="visually-hidden" id="player-help">左右滑动或使用方向键切换作品。</p>
+
+      <div class="player-reel" id="player-reel">
+        <div class="video-frame" id="video-frame">
+          <video id="film-video" controls playsinline preload="none" draggable="false" width="1080" height="1920" aria-label="视频播放器"></video>
+          <p id="video-error" class="video-error" role="status" hidden>
+            当前无法在播放器内播放。<a id="video-link" target="_blank" rel="noopener">打开视频</a>
+          </p>
+        </div>
+      </div>
+      <div class="project-description">
+        <p id="project-description-zh"></p>
+        <p id="project-description-en" lang="en"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="about" id="about" aria-labelledby="about-title">
+    <button class="round-button about-close" id="close-about" type="button" aria-label="关闭个人简介" autofocus>
+      <svg class="line-icon" aria-hidden="true"><use href="#icon-close"/></svg>
+    </button>
+    <div class="about-inner">
+      <h2 class="about-title" id="about-title" aria-label="关于我">
+        <span class="about-title-start" lang="en" aria-hidden="true">About</span>
+        <span class="about-portrait-frame" aria-hidden="true">
+          <span>(</span>
+          <img class="about-portrait" src="assets/profile/portrait.jpg" width="240" height="262" alt="">
+          <span>)</span>
+        </span>
+        <span class="about-title-end" lang="en" aria-hidden="true">Me</span>
+      </h2>
+
+      <div class="about-identity">
+        <p class="about-name" id="about-name" lang="en">vera</p>
+        <div class="about-details">
+          <p id="about-local-name">邱嘉薇</p>
+          <p>个人视频作品集</p>
+          <p><span lang="en">TEMU</span> <span id="about-role">用户增长视觉设计师</span></p>
+        </div>
+      </div>
+
+      <div class="about-footer">
+        <ul class="about-tags" aria-label="创意方向">
+          <li>AIGC创意</li>
+          <li>本土化创意玩法</li>
+          <li>社媒爆款</li>
+        </ul>
+        <section class="about-bio" aria-labelledby="bio-title">
+          <h3 class="visually-hidden" id="bio-title">TEMU 视频模块工作内容</h3>
+          <div id="about-bio"></div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <template id="poster-template">
+    <button type="button" class="poster" aria-haspopup="dialog">
+      <span class="poster-art"><img alt="" width="1080" height="1920" draggable="false"></span>
+      <span class="poster-play" aria-hidden="true">
+        <svg><use href="#icon-play"/></svg>
+      </span>
+    </button>
+  </template>
+</body>
+</html>
