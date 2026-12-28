@@ -7,9 +7,9 @@
   <meta name="description" content="vera 邱嘉薇的个人视频作品集。浏览广告短片及其中英文简介。">
   <title>vera · 邱嘉薇 | 视频作品集</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2308090b'/%3E%3Cpath d='M12 8l13 8-13 8z' fill='%23f4f3ee'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
   <script defer src="portfolio.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -74,6 +74,7 @@
       <div class="player-reel" id="player-reel">
         <div class="video-frame" id="video-frame">
           <video id="film-video" controls playsinline preload="none" draggable="false" width="1080" height="1920" aria-label="视频播放器"></video>
+          <div class="video-swipe-surface" id="video-swipe-surface" aria-hidden="true"></div>
           <p id="video-error" class="video-error" role="status" hidden>
             当前无法在播放器内播放。<a id="video-link" target="_blank" rel="noopener">打开视频</a>
           </p>

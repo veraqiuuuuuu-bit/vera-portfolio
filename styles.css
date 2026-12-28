@@ -62,13 +62,17 @@ a { color: inherit; text-underline-offset: 4px; }
 
 .reel { position: absolute; inset: 0; }
 
+.reel, .reel-stage, .player, .player-reel, .player-card, .video-swipe-surface {
+  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
+}
+
 .reel-stage {
   position: absolute;
   inset: 19.65% 0 auto;
   height: var(--panel-height);
   overflow: hidden;
   clip-path: url(#reel-opening);
-  touch-action: pan-y pinch-zoom;
   user-select: none;
 }
 
@@ -98,6 +102,7 @@ a { color: inherit; text-underline-offset: 4px; }
   clip-path: url(#poster-curve);
   background: #1d1d22;
   filter: blur(var(--poster-blur, 0px));
+  pointer-events: none;
 }
 
 .poster img, .poster-preview {
@@ -222,7 +227,6 @@ dialog::backdrop {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y pinch-zoom;
 }
 
 .player-shell {
@@ -303,7 +307,17 @@ dialog::backdrop {
 .player-card-cover, .video-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
 .player-card-cover { display: block; object-fit: cover; }
 .video-frame video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.video-swipe-surface { display: none; }
 .player.is-swiping .player-reel { cursor: grabbing; }
+
+@media (hover: none) and (any-pointer: coarse) {
+  .video-swipe-surface {
+    display: block;
+    position: absolute;
+    inset: 0 0 64px;
+    z-index: 1;
+  }
+}
 
 .project-description {
   grid-area: description;
@@ -325,6 +339,7 @@ dialog::backdrop {
 .video-error {
   position: absolute;
   inset: auto 8px 51px;
+  z-index: 2;
   padding: 12px;
   background: var(--background);
   font-size: 14px;

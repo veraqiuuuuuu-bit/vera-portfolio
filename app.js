@@ -279,59 +279,122 @@ function openFilm(index) {
   measurePlayerReel();
 }
 
+function bindSwipe(surface, { start, move, finish }, touchSurface = surface) {
+  const supportsTouchEvents = "ontouchstart" in window || typeof TouchEvent === "function";
+  let pointerId = null;
+  let touchId = null;
+
+  surface.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0 || touchId !== null) return;
+    if (event.pointerType === "touch" && supportsTouchEvents) return;
+    if (start(event.clientX, event.clientY, event.target, event.pointerType) !== false) {
+      pointerId = event.pointerId;
+    }
+  });
+
+  surface.addEventListener("pointermove", (event) => {
+    if (pointerId !== event.pointerId || !move(event.clientX, event.clientY)) return;
+    if (!surface.hasPointerCapture(pointerId)) surface.setPointerCapture(pointerId);
+    event.preventDefault();
+  });
+
+  function finishPointer(event) {
+    if (pointerId !== event.pointerId) return;
+    pointerId = null;
+    finish(event.clientX, event.type !== "pointerup");
+  }
+
+  window.addEventListener("pointerup", finishPointer);
+  window.addEventListener("pointercancel", finishPointer);
+  surface.addEventListener("lostpointercapture", finishPointer);
+
+  if (!supportsTouchEvents) return;
+
+  touchSurface.addEventListener("touchstart", (event) => {
+    if (event.touches.length !== 1) {
+      if (touchId !== null) finish(0, true);
+      touchId = null;
+      return;
+    }
+    if (pointerId !== null) return;
+    const touch = event.changedTouches[0];
+    touchId = start(touch.clientX, touch.clientY, event.target, "touch") === false
+      ? null
+      : touch.identifier;
+  }, { capture: true, passive: true });
+
+  function trackedTouch(event) {
+    if (touchId === null) return;
+    return Array.from(event.changedTouches).find((touch) => touch.identifier === touchId);
+  }
+
+  touchSurface.addEventListener("touchmove", (event) => {
+    const touch = trackedTouch(event);
+    if (touch && event.cancelable && move(touch.clientX, touch.clientY)) event.preventDefault();
+  }, { capture: true, passive: false });
+
+  function finishTouch(event) {
+    const touch = trackedTouch(event);
+    if (!touch) return;
+    touchId = null;
+    const swiped = finish(touch.clientX, event.type === "touchcancel");
+    if (swiped && event.cancelable) event.preventDefault();
+  }
+
+  touchSurface.addEventListener("touchend", finishTouch, { capture: true, passive: false });
+  touchSurface.addEventListener("touchcancel", finishTouch, { capture: true });
+}
+
 stage.addEventListener("click", (event) => {
   if (ignorePointerClick && event.detail > 0) return;
   const poster = event.target.closest(".poster");
   if (poster) openFilm(Number(poster.dataset.index));
 });
 
-stage.addEventListener("pointerdown", (event) => {
-  if (!event.isPrimary || event.button !== 0) return;
+function startReelDrag(x, y) {
   ignorePointerClick = false;
   drag = {
-    id: event.pointerId,
-    x: event.clientX,
-    y: event.clientY,
-    lastX: event.clientX,
+    x,
+    y,
+    lastX: x,
     lastTime: performance.now(),
     origin: position,
     velocity: 0,
     moving: false
   };
-});
+}
 
-stage.addEventListener("pointermove", (event) => {
-  if (!drag || drag.id !== event.pointerId) return;
-  const deltaX = event.clientX - drag.x;
-  const deltaY = event.clientY - drag.y;
+function moveReelDrag(x, y) {
+  if (!drag) return false;
+  const deltaX = x - drag.x;
+  const deltaY = y - drag.y;
   if (!drag.moving) {
     if (Math.abs(deltaY) > 12 && Math.abs(deltaY) > Math.abs(deltaX)) {
       drag = null;
-      return;
+      return false;
     }
-    if (Math.abs(deltaX) < 7 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+    if (Math.abs(deltaX) < 7 || Math.abs(deltaX) <= Math.abs(deltaY)) return false;
     stopMotion();
     drag.origin = position;
     drag.moving = true;
-    stage.setPointerCapture(event.pointerId);
     stage.classList.add("is-dragging");
   }
 
   const now = performance.now();
   const elapsed = Math.max(1, now - drag.lastTime);
-  const velocity = (event.clientX - drag.lastX) / elapsed;
+  const velocity = (x - drag.lastX) / elapsed;
   drag.velocity = drag.velocity * .45 + velocity * .55;
-  drag.lastX = event.clientX;
+  drag.lastX = x;
   drag.lastTime = now;
   position = drag.origin - deltaX / pitch;
   drawReel();
-});
+  return true;
+}
 
-function finishDrag(event, cancelled = false) {
-  if (!drag || drag.id !== event.pointerId) return;
+function finishReelDrag(_x, cancelled) {
   const gesture = drag;
   drag = null;
-  if (!gesture.moving) return;
+  if (!gesture?.moving) return false;
 
   ignorePointerClick = true;
   stage.classList.remove("is-dragging");
@@ -346,11 +409,10 @@ function finishDrag(event, cancelled = false) {
     target += Math.sign(travel);
   }
   moveTo(target);
+  return true;
 }
 
-window.addEventListener("pointerup", finishDrag);
-window.addEventListener("pointercancel", (event) => finishDrag(event, true));
-stage.addEventListener("lostpointercapture", (event) => finishDrag(event, true));
+bindSwipe(stage, { start: startReelDrag, move: moveReelDrag, finish: finishReelDrag }, stage.closest(".reel"));
 
 stage.addEventListener("wheel", (event) => {
   if (event.ctrlKey || drag || player.open || about.open) return;
@@ -446,60 +508,62 @@ function stepPlayer(direction) {
   animatePlayerTo(target);
 }
 
-player.addEventListener("pointerdown", (event) => {
-  if (!event.isPrimary || event.button !== 0) return;
+function startPlayerGesture(x, y, target, pointerType) {
   ignorePlayerClick = false;
-  if (event.target.closest("button, a") || document.fullscreenElement || video.webkitDisplayingFullscreen) return;
-  if (event.pointerType === "mouse" && event.target.closest(".project-description")) return;
+  if (target.closest("button, a") || document.fullscreenElement || video.webkitDisplayingFullscreen) return false;
+  if (pointerType === "mouse" && target.closest(".project-description")) return false;
   // Let the native controls handle drags on the video timeline and buttons.
-  if (event.target === video && event.clientY > video.getBoundingClientRect().bottom - 62) return;
+  if (target === video && y > video.getBoundingClientRect().bottom - 62) return false;
 
-  playerGesture = { id: event.pointerId, x: event.clientX, y: event.clientY, moving: false, origin: playerPosition };
-});
+  playerGesture = { x, y, moving: false, origin: playerPosition };
+}
 
-player.addEventListener("pointermove", (event) => {
-  if (!playerGesture || playerGesture.id !== event.pointerId) return;
-  const dx = event.clientX - playerGesture.x;
-  const dy = event.clientY - playerGesture.y;
+function movePlayerGesture(x, y) {
+  if (!playerGesture) return false;
+  const dx = x - playerGesture.x;
+  const dy = y - playerGesture.y;
 
   if (!playerGesture.moving) {
     if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
       playerGesture = null;
-      return;
+      return false;
     }
-    if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+    if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy) * 1.2) return false;
     cancelAnimationFrame(playerAnimationFrame);
     playerAnimationFrame = 0;
     playerGesture.origin = playerPosition;
     playerGesture.moving = true;
-    player.setPointerCapture(event.pointerId);
     player.classList.add("is-swiping");
   }
 
-  event.preventDefault();
   if (!reduceMotion.matches) {
     playerPosition = clamp(playerGesture.origin - dx / playerStepWidth, playerTarget - 1, playerTarget + 1);
     drawPlayerReel();
   }
-});
+  return true;
+}
 
-function finishPlayerGesture(event, cancelled = false) {
-  if (!playerGesture || playerGesture.id !== event.pointerId) return;
+function finishPlayerGesture(x, cancelled) {
   const gesture = playerGesture;
   playerGesture = null;
-  if (!gesture.moving) return;
+  if (!gesture?.moving) return false;
 
   ignorePlayerClick = true;
   player.classList.remove("is-swiping");
-  const travel = event.clientX - gesture.x;
+  const travel = x - gesture.x;
   const threshold = clamp(player.clientWidth * .11, 37, 75);
   if (!cancelled && Math.abs(travel) >= threshold) stepPlayer(-Math.sign(travel));
   else animatePlayerTo(playerTarget);
+  return true;
 }
 
-window.addEventListener("pointerup", finishPlayerGesture);
-window.addEventListener("pointercancel", (event) => finishPlayerGesture(event, true));
-player.addEventListener("lostpointercapture", (event) => finishPlayerGesture(event, true));
+bindSwipe(player, { start: startPlayerGesture, move: movePlayerGesture, finish: finishPlayerGesture });
+
+byId("video-swipe-surface")?.addEventListener("click", () => {
+  if (ignorePlayerClick || !player.open) return;
+  if (video.paused) video.play().catch(() => {});
+  else video.pause();
+});
 
 player.addEventListener("wheel", (event) => {
   if (event.ctrlKey || playerGesture || document.fullscreenElement || video.webkitDisplayingFullscreen) return;
