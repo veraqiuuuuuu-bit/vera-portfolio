@@ -15,6 +15,7 @@ const about = byId("about");
 const aboutButton = byId("open-about");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const compactPlayer = window.matchMedia("(max-width: 760px)");
+const mobileMedia = window.matchMedia("(max-width: 760px), (hover: none) and (pointer: coarse)");
 const svgNamespace = "http://www.w3.org/2000/svg";
 
 let activeIndex = 0;
@@ -31,6 +32,7 @@ let wheelStart = 0;
 let wheelDistance = 0;
 let previewTimer = 0;
 let previewIndex = -1;
+let hasBrowsed = false;
 let playerGesture = null;
 let ignorePlayerClick = false;
 let playerPosition = 0;
@@ -44,8 +46,17 @@ const playerWheel = { time: -Infinity, distance: 0, stepped: false };
 const wrap = (index) => ((index % films.length) + films.length) % films.length;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const assetPath = (folder, film, extension) => "assets/" + folder + "/film-" + film.id + "." + extension;
-const posterPath = (film) => assetPath("posters", film, "jpg");
 const videoPath = (film) => assetPath("videos", film, "mp4");
+const viewingAsset = (folder, film, extension) => assetPath(mobileMedia.matches ? "mobile/" + folder : folder, film, extension);
+const posterPath = (film) => viewingAsset("posters", film, mobileMedia.matches ? "webp" : "jpg");
+
+function loadPoster(image, film) {
+  if (image.hasAttribute("src")) return;
+  if (mobileMedia.matches) {
+    image.addEventListener("error", () => { image.src = assetPath("posters", film, "jpg"); }, { once: true });
+  }
+  image.src = posterPath(film);
+}
 
 function renderProfile() {
   byId("wordmark").textContent = portfolio.name;
@@ -72,9 +83,9 @@ const posters = films.map((film, index) => {
   const image = button.querySelector("img");
   image.decoding = "async";
   if (index === 0) image.fetchPriority = "high";
-  image.src = posterPath(film);
   return button;
 });
+const posterImages = posters.map((poster) => poster.querySelector("img"));
 
 const playerCards = films.map((film) => {
   const card = document.createElement("div");
@@ -87,10 +98,10 @@ const playerCards = films.map((film) => {
   image.alt = "";
   image.decoding = "async";
   image.draggable = false;
-  image.src = posterPath(film);
   card.append(image);
   return card;
 });
+const playerImages = playerCards.map((card) => card.querySelector("img"));
 
 const titles = films.map((film) => {
   const group = document.createElementNS(svgNamespace, "g");
@@ -132,7 +143,9 @@ function stopPreview() {
 
 function queuePreview() {
   clearTimeout(previewTimer);
-  if (reduceMotion.matches || navigator.connection?.saveData || document.hidden || player.open || about.open) return;
+  const connection = navigator.connection;
+  if (reduceMotion.matches || connection?.saveData || document.hidden || player.open || about.open) return;
+  if (mobileMedia.matches && (!hasBrowsed || ["slow-2g", "2g"].includes(connection?.effectiveType))) return;
   if (previewIndex === activeIndex) return;
 
   previewTimer = setTimeout(() => {
@@ -140,7 +153,7 @@ function queuePreview() {
     previewIndex = activeIndex;
     const art = posters[activeIndex].querySelector(".poster-art");
     art.append(preview);
-    preview.src = assetPath("previews", films[activeIndex], "mp4");
+    preview.src = viewingAsset("previews", films[activeIndex], "mp4");
     preview.play().catch(() => {});
   }, 175);
 }
@@ -164,6 +177,7 @@ function drawReel() {
     poster.style.setProperty("--layer", String(20 - Math.round(distance * 5)));
 
     const outside = opacity < .08 || Math.abs(x) - coverWidth / 2 > reelWidth / 2;
+    if (!mobileMedia.matches || !outside || distance <= 1) loadPoster(posterImages[index], films[index]);
     if (poster.dataset.outside !== String(outside)) {
       poster.dataset.outside = String(outside);
       poster.setAttribute("aria-hidden", String(outside));
@@ -186,6 +200,7 @@ function settleReel(target) {
   const focusWasInReel = stage.contains(document.activeElement);
   position = target;
   destination = target;
+  if (wrap(target) !== activeIndex) hasBrowsed = true;
   activeIndex = wrap(target);
   drawReel();
 
@@ -207,6 +222,7 @@ function stopMotion() {
   clearTimeout(wheelTimer);
   wheelTimer = 0;
   clearTimeout(previewTimer);
+  if (mobileMedia.matches && previewIndex !== -1) stopPreview();
 }
 
 function moveTo(target, animate = true) {
@@ -254,8 +270,8 @@ function playFilm(index) {
   video.setAttribute("aria-label", film.title);
   videoError.hidden = true;
   videoLink.href = videoPath(film);
-  video.poster = posterPath(film);
-  video.src = videoPath(film);
+  video.poster = posterImages[activeIndex].currentSrc || posterPath(film);
+  video.src = viewingAsset("videos", film, "mp4");
 
   playerCards.forEach((card, cardIndex) => {
     const playing = cardIndex === activeIndex;
@@ -265,9 +281,7 @@ function playFilm(index) {
   playerCards[activeIndex].append(videoFrame);
 
   if (!player.open) player.showModal();
-  video.play().catch(() => {
-    if (video.error && player.open) videoError.hidden = false;
-  });
+  video.play().catch(() => {});
 }
 
 function openFilm(index) {
@@ -457,6 +471,7 @@ function drawPlayerReel() {
     const brightness = 1 - near * (narrow ? .60 : .65) - far * .07;
     const blur = near * (narrow ? 2.4 : 2.9) + far * 1.6;
 
+    if (distance < 2.85) loadPoster(playerImages[index], films[index]);
     card.style.setProperty("--screen-x", x.toFixed(2) + "px");
     card.style.setProperty("--screen-y", y.toFixed(2) + "px");
     card.style.setProperty("--screen-scale", scale.toFixed(3));
@@ -611,7 +626,15 @@ player.addEventListener("close", () => {
 });
 
 video.addEventListener("error", () => {
-  if (player.open && video.getAttribute("src")) videoError.hidden = false;
+  const source = video.getAttribute("src");
+  if (!player.open || !source) return;
+  const original = videoPath(films[activeIndex]);
+  if (source !== original) {
+    video.src = original;
+    video.play().catch(() => {});
+  } else {
+    videoError.hidden = false;
+  }
 });
 
 aboutButton.addEventListener("click", () => {

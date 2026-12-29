@@ -8,8 +8,10 @@
   <title>vera · 邱嘉薇 | 视频作品集</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2308090b'/%3E%3Cpath d='M12 8l13 8-13 8z' fill='%23f4f3ee'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="preload" as="image" type="image/webp" href="assets/mobile/posters/film-01.webp" fetchpriority="high"
+    media="(max-width: 760px), (hover: none) and (pointer: coarse)">
   <script defer src="portfolio.js"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="app.js?v=3"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -96,7 +98,7 @@
         <span class="about-title-start" lang="en" aria-hidden="true">About</span>
         <span class="about-portrait-frame" aria-hidden="true">
           <span>(</span>
-          <img class="about-portrait" src="assets/profile/portrait.jpg" width="240" height="262" alt="">
+          <img class="about-portrait" src="assets/profile/portrait.jpg" width="240" height="262" loading="lazy" decoding="async" alt="">
           <span>)</span>
         </span>
         <span class="about-title-end" lang="en" aria-hidden="true">Me</span>
